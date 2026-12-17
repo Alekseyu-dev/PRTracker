@@ -5,7 +5,7 @@ public class MainForm : Form
     public MainForm()
     {
         Text = "PR Tracker"; Icon = AppIcon.Value;
-        ClientSize = new Size(320, 312);
+        ClientSize = new Size(320, 364);
         StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
@@ -22,6 +22,7 @@ public class MainForm : Form
         panel.Controls.Add(MakeButton("Create New", (_, _) => CreateNew()));
         panel.Controls.Add(MakeButton("Get Last Week", (_, _) => ShowList(ListFilter.LastWeek)));
         panel.Controls.Add(MakeButton("Get Older Last Week", (_, _) => ShowList(ListFilter.OlderThanLastWeek)));
+        panel.Controls.Add(MakeButton("Get No PR Yet", (_, _) => ShowList(ListFilter.NoPr)));
         panel.Controls.Add(MakeButton("Get Whole List", (_, _) => ShowList(ListFilter.All)));
         panel.Controls.Add(MakeButton("Get Unavailable", (_, _) => ShowList(ListFilter.Unavailable)));
     }

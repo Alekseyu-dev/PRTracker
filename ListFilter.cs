@@ -1,3 +1,3 @@
 namespace PRTracker;
 
-public enum ListFilter { LastWeek, OlderThanLastWeek, All, Unavailable }
+public enum ListFilter { LastWeek, OlderThanLastWeek, NoPr, All, Unavailable }

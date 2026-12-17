@@ -11,7 +11,13 @@ public class TicketListForm : Form
     public TicketListForm(ListFilter filter)
     {
         _filter = filter;
-        Text = filter == ListFilter.Unavailable ? "List of Unavailable Tickets" : "List of Tickets"; Icon = AppIcon.Value;
+        Text = filter switch
+        {
+            ListFilter.Unavailable => "List of Unavailable Tickets",
+            ListFilter.NoPr => "List of Tickets - No PR Yet",
+            _ => "List of Tickets"
+        };
+        Icon = AppIcon.Value;
         ClientSize = new Size(960, 480);
         StartPosition = FormStartPosition.CenterScreen;
 
@@ -58,9 +64,11 @@ public class TicketListForm : Form
             ListFilter.LastWeek => q.Where(t => !t.HasUat && t.PrQaDate.HasValue && t.PrQaDate.Value.Date >= cutoff),
             // PR QA older than 7 days, no PR UAT
             ListFilter.OlderThanLastWeek => q.Where(t => !t.HasUat && t.PrQaDate.HasValue && t.PrQaDate.Value.Date < cutoff),
+            // neither a PR QA nor a PR UAT link yet
+            ListFilter.NoPr => q.Where(t => string.IsNullOrWhiteSpace(t.PrQaUrl) && !t.HasUat),
             _ => q
         };
-        _rows = q.OrderByDescending(t => t.PrQaDate ?? DateTime.MinValue).ToList();
+        _rows = q.OrderByDescending(t => t.PrQaDate ?? DateTime.MinValue).ThenByDescending(t => t.TicketNumber).ToList();
 
         grid.Rows.Clear();
         foreach (var t in _rows)
