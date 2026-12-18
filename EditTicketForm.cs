@@ -156,8 +156,29 @@ public class EditTicketForm : Form
     {
         string n = txtTicketNumber.Text.Trim();
         if (n.Length == 0 || n.Equals(_originalNumber, StringComparison.OrdinalIgnoreCase)) return;
-        if (TicketStore.Load().Any(t => t.TicketNumber.Equals(n, StringComparison.OrdinalIgnoreCase)))
+        var existing = TicketStore.Load().FirstOrDefault(t => t.TicketNumber.Equals(n, StringComparison.OrdinalIgnoreCase));
+        // Deferred: this runs inside Validating, and the offer may close this form.
+        if (existing != null) BeginInvoke(() => ShowDuplicateNumber(existing));
+    }
+
+    /// <summary>
+    /// The number is taken. When creating a new ticket, offer to open the existing one in Edit mode
+    /// (this form then closes). While editing another ticket, just warn, so its edits are not lost.
+    /// </summary>
+    private void ShowDuplicateNumber(Ticket existing)
+    {
+        if (_originalNumber != null)
+        {
             MessageBox.Show(this, "This ticket already exists.", "Duplicate", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+        var answer = MessageBox.Show(this,
+            $"Ticket {existing.TicketNumber} already exists.\nDo you want to open it?",
+            "Duplicate", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+        if (answer != DialogResult.Yes) return;
+        using (var f = new EditTicketForm(existing)) f.ShowDialog(this);
+        DialogResult = DialogResult.OK;   // lets the list refresh
+        Close();
     }
 
     private static Label Lbl(string t) =>
@@ -202,6 +223,8 @@ public class EditTicketForm : Form
         // A PR URL must be unique across all PR URLs (QA and UAT) of the other tickets.
         var dupQa = others.FirstOrDefault(t => Same(qaUrl, t.PrQaUrl) || Same(qaUrl, t.PrUatUrl));
         var dupUat = others.FirstOrDefault(t => Same(uatUrl, t.PrUatUrl) || Same(uatUrl, t.PrQaUrl));
+
+        if (dupNumber != null) { ShowDuplicateNumber(dupNumber); return; }
 
         string? error =
             dupNumber != null ? $"Ticket {number} already exists." :
