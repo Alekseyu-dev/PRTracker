@@ -5,31 +5,50 @@ public class MainForm : Form
     public MainForm()
     {
         Text = "PR Tracker"; Icon = AppIcon.Value;
-        ClientSize = new Size(320, 364);
+        ClientSize = new Size(340, 292);
         StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
 
-        var panel = new FlowLayoutPanel
+        // Two equal columns; every row is one or two buttons.
+        var grid = new TableLayoutPanel
         {
-            Dock = DockStyle.Fill,
-            FlowDirection = FlowDirection.TopDown,
-            WrapContents = false,
-            Padding = new Padding(30, 20, 30, 20)
+            Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 6, Padding = new Padding(16)
         };
-        Controls.Add(panel);
+        grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+        grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+        foreach (int h in new[] { 44, 44, 44, 18, 44, 44 })
+            grid.RowStyles.Add(new RowStyle(SizeType.Absolute, h));
+        Controls.Add(grid);
 
-        panel.Controls.Add(MakeButton("Create New", (_, _) => CreateNew()));
-        panel.Controls.Add(MakeButton("Get Last Week", (_, _) => ShowList(ListFilter.LastWeek)));
-        panel.Controls.Add(MakeButton("Get Older Last Week", (_, _) => ShowList(ListFilter.OlderThanLastWeek)));
-        panel.Controls.Add(MakeButton("Get No PR Yet", (_, _) => ShowList(ListFilter.NoPr)));
-        panel.Controls.Add(MakeButton("Get Whole List", (_, _) => ShowList(ListFilter.All)));
-        panel.Controls.Add(MakeButton("Get Unavailable", (_, _) => ShowList(ListFilter.Unavailable)));
+        // Row 1
+        grid.Controls.Add(MakeButton("Get Last Week", (_, _) => ShowList(ListFilter.LastWeek)), 0, 0);
+        grid.Controls.Add(MakeButton("Get Older Last Week", (_, _) => ShowList(ListFilter.OlderThanLastWeek)), 1, 0);
+        // Row 2
+        grid.Controls.Add(MakeButton("Get Whole List", (_, _) => ShowList(ListFilter.All)), 0, 1);
+        grid.Controls.Add(MakeButton("Get No PR Yet", (_, _) => ShowList(ListFilter.NoPr)), 1, 1);
+        // Row 3: Get Unavailable, light grey, full width
+        var unavailable = MakeButton("Get Unavailable", (_, _) => ShowList(ListFilter.Unavailable), Color.Gainsboro);
+        grid.Controls.Add(unavailable, 0, 2); grid.SetColumnSpan(unavailable, 2);
+        // Row 4: 3-D separator
+        var separator = new Label
+        {
+            BorderStyle = BorderStyle.Fixed3D, Height = 2, AutoSize = false,
+            Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = new Padding(3, 8, 3, 8)
+        };
+        grid.Controls.Add(separator, 0, 3); grid.SetColumnSpan(separator, 2);
+        // Row 5: Create New (light blue) and Testers
+        grid.Controls.Add(MakeButton("Create New", (_, _) => CreateNew(), Color.LightBlue), 0, 4);
+        grid.Controls.Add(MakeButton("Testers", (_, _) => ShowTesters()), 1, 4);
+        // Row 6: Send Reminders (salmon) and About
+        grid.Controls.Add(MakeButton("Send Reminders", (_, _) => SendReminders(), Color.Salmon), 0, 5);
+        grid.Controls.Add(MakeButton("About", (_, _) => { using var f = new AboutForm(); f.ShowDialog(this); }), 1, 5);
     }
 
-    private static Button MakeButton(string text, EventHandler onClick)
+    private static Button MakeButton(string text, EventHandler onClick, Color? back = null)
     {
-        var b = new Button { Text = text, Size = new Size(250, 40), Margin = new Padding(0, 0, 0, 12) };
+        var b = new Button { Text = text, Dock = DockStyle.Fill, Margin = new Padding(3) };
+        if (back.HasValue) { b.BackColor = back.Value; b.UseVisualStyleBackColor = false; }
         b.Click += onClick;
         return b;
     }
@@ -46,5 +65,67 @@ public class MainForm : Form
         var list = new TicketListForm(filter);
         list.FormClosed += (_, _) => Show();   // Home button / closing returns here
         list.Show();
+    }
+
+    private void ShowTesters()
+    {
+        Hide();
+        var list = new TesterListForm();
+        list.FormClosed += (_, _) => Show();
+        list.Show();
+    }
+
+    /// <summary>Shows what would be sent, asks for confirmation, then sends through Outlook.</summary>
+    private void SendReminders()
+    {
+        var due = Reminders.FindDue();
+        if (due.Count == 0)
+        {
+            MessageBox.Show(this, $"No reminders are due.\n(PR QA date {Reminders.DaysThreshold}+ days old, no PR UAT, and no reminder in the last {Reminders.CooldownDays} days.)",
+                "Send Reminders", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+
+        var sendable = due.Where(c => c.CanSend).ToList();
+        var skipped = due.Where(c => !c.CanSend).ToList();
+
+        var text = new System.Text.StringBuilder();
+        if (sendable.Count > 0)
+        {
+            text.AppendLine($"{sendable.Count} email(s) will be sent through Outlook:");
+            foreach (var c in sendable.Take(15))
+                text.AppendLine($"  \u2022 {c.Ticket.TicketNumber} \u2192 {c.Tester!.Name} <{c.Tester.Email}>, {c.Days} days");
+            if (sendable.Count > 15) text.AppendLine($"  \u2026 and {sendable.Count - 15} more");
+            text.AppendLine($"CC: {Reminders.OwnerEmail}" + (Reminders.SecondCcKnown() ? $", {Reminders.SecondCcName}" : ""));
+            if (!Reminders.SecondCcKnown())
+                text.AppendLine($"(No email for {Reminders.SecondCcName} in Testers yet, so she is not copied.)");
+        }
+        if (skipped.Count > 0)
+        {
+            text.AppendLine();
+            text.AppendLine($"Skipped, no tester or no tester email ({skipped.Count}):");
+            foreach (var c in skipped.Take(10))
+                text.AppendLine($"  \u2022 {c.Ticket.TicketNumber}" + (c.Tester == null ? " (no \"Sent to test\")" : $" ({c.Tester.Name}: no email)"));
+        }
+
+        if (sendable.Count == 0)
+        {
+            MessageBox.Show(this, text.ToString(), "Send Reminders", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+        text.AppendLine();
+        text.Append("Send them now?");
+        if (MessageBox.Show(this, text.ToString(), "Send Reminders", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+            return;
+
+        Cursor = Cursors.WaitCursor;
+        (int sent, List<string> errors) result;
+        try { result = Reminders.Send(sendable); }
+        finally { Cursor = Cursors.Default; }
+
+        string msg = $"Sent: {result.sent}.";
+        if (result.errors.Count > 0) msg += "\n\nProblems:\n" + string.Join("\n", result.errors);
+        MessageBox.Show(this, msg, "Send Reminders", MessageBoxButtons.OK,
+            result.errors.Count > 0 ? MessageBoxIcon.Warning : MessageBoxIcon.Information);
     }
 }

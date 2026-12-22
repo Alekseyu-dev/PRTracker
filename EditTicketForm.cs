@@ -16,14 +16,16 @@ public class EditTicketForm : Form
     private readonly DateTimePicker dtpDeploy = new() { Format = DateTimePickerFormat.Short, Width = 110, ShowCheckBox = true, Anchor = AnchorStyles.Left };
 
     private readonly string? _originalNumber;
+    private readonly Ticket? _original;
 
     public EditTicketForm(Ticket? ticket)
     {
         _originalNumber = ticket?.TicketNumber;
+        _original = ticket;
         AutoValidate = AutoValidate.EnableAllowFocusChange;
         txtTicketNumber.Validating += (_, _) => WarnIfTicketExists();
         cmbSentToTest.Items.Add("");              // blank = not sent yet
-        cmbSentToTest.Items.AddRange(Testers.Names);
+        cmbSentToTest.Items.AddRange(TesterStore.Names().ToArray<object>());
         Text = "Edit Ticket"; Icon = AppIcon.Value;
         ClientSize = new Size(640, 436);
         StartPosition = FormStartPosition.CenterParent;
@@ -251,7 +253,10 @@ public class EditTicketForm : Form
             DeploymentDate = dtpDeploy.Checked ? dtpDeploy.Value.Date : null,
             SentToTest = cmbSentToTest.SelectedItem as string ?? "",
             Comments = txtComments.Text.TrimEnd(),
+            Unavailable = _original?.Unavailable ?? false,   // editing must not make a hidden ticket visible again
         };
+        // A new PR QA date starts a new reminder cycle; otherwise keep what was already sent.
+        ticket.ReminderSentDate = _original != null && _original.PrQaDate == ticket.PrQaDate ? _original.ReminderSentDate : null;
         TicketStore.Upsert(ticket, _originalNumber);
         DialogResult = DialogResult.OK;
         Close();

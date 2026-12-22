@@ -16,6 +16,7 @@ public class Ticket
     public DateTime? DeploymentDate { get; set; }
     public string SentToTest { get; set; } = "";
     public string Comments { get; set; } = "";
+    public DateTime? ReminderSentDate { get; set; }   // set when the "PR QA is a week old" email was sent
 
     [XmlIgnore]
     public bool HasUat => !string.IsNullOrWhiteSpace(PrUatUrl);

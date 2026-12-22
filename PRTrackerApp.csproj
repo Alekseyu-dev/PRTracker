@@ -9,6 +9,11 @@
     <RootNamespace>PRTracker</RootNamespace>
     <AssemblyName>PRTracker</AssemblyName>
     <ApplicationIcon>app.ico</ApplicationIcon>
+    <Version>1.0.0</Version>
   </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\about.jpg" LogicalName="about.jpg" />
+  </ItemGroup>
 
 </Project>

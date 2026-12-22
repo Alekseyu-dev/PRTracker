@@ -20,11 +20,21 @@ public static class TicketStore
         return (List<Ticket>?)Serializer.Deserialize(fs) ?? new List<Ticket>();
     }
 
+    /// <summary>
+    /// Safe save: write a temp file first, then swap it in. The previous version is kept as
+    /// tickets.xml.bak, so a crash mid-save can never leave a half-written tickets.xml.
+    /// </summary>
     public static void SaveAll(List<Ticket> tickets)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
-        using var fs = File.Create(FilePath);
-        Serializer.Serialize(fs, tickets);
+        string tmp = FilePath + ".tmp";
+        using (var fs = File.Create(tmp))
+            Serializer.Serialize(fs, tickets);
+
+        if (File.Exists(FilePath))
+            File.Replace(tmp, FilePath, FilePath + ".bak");
+        else
+            File.Move(tmp, FilePath);
     }
 
     /// <summary>Adds a ticket, or replaces the one with <paramref name="originalNumber"/>.</summary>
