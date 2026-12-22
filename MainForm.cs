@@ -34,9 +34,10 @@ public class MainForm : Form
         // Row 2
         grid.Controls.Add(MakeButton("Get Whole List", (_, _) => ShowList(ListFilter.All)), 0, 1);
         grid.Controls.Add(MakeButton("Get No PR Yet", (_, _) => ShowList(ListFilter.NoPr)), 1, 1);
-        // Row 3: Get Unavailable, light grey, full width
+        // Row 3: Get Unavailable (light grey) and Missing Testers
         var unavailable = MakeButton("Get Unavailable", (_, _) => ShowList(ListFilter.Unavailable), Color.Gainsboro);
-        grid.Controls.Add(unavailable, 0, 2); grid.SetColumnSpan(unavailable, 2);
+        grid.Controls.Add(unavailable, 0, 2);
+        grid.Controls.Add(MakeButton("Missing Testers", (_, _) => ShowList(ListFilter.MissingTester)), 1, 2);
         // Row 4: 3-D separator
         var separator = new Label
         {

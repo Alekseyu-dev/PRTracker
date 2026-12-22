@@ -15,6 +15,7 @@ public class TicketListForm : Form
         {
             ListFilter.Unavailable => "List of Unavailable Tickets",
             ListFilter.NoPr => "List of Tickets - No PR Yet",
+            ListFilter.MissingTester => "List of Tickets - Missing Testers",
             _ => "List of Tickets"
         };
         Icon = AppIcon.Value;
@@ -66,6 +67,8 @@ public class TicketListForm : Form
             ListFilter.OlderThanLastWeek => q.Where(t => !t.HasUat && t.PrQaDate.HasValue && t.PrQaDate.Value.Date < cutoff),
             // neither a PR QA nor a PR UAT link yet
             ListFilter.NoPr => q.Where(t => string.IsNullOrWhiteSpace(t.PrQaUrl) && !t.HasUat),
+            // a PR QA exists but "Sent to test" was never filled in
+            ListFilter.MissingTester => q.Where(t => !string.IsNullOrWhiteSpace(t.PrQaUrl) && string.IsNullOrWhiteSpace(t.SentToTest)),
             _ => q
         };
         _rows = q.OrderByDescending(t => t.PrQaDate ?? DateTime.MinValue).ThenByDescending(t => t.TicketNumber).ToList();
