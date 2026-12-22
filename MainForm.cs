@@ -5,20 +5,27 @@ public class MainForm : Form
     public MainForm()
     {
         Text = "PR Tracker"; Icon = AppIcon.Value;
-        ClientSize = new Size(340, 292);
+        ClientSize = new Size(408, 350);   // +20%
         StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
+        BackColor = Color.FromArgb(212, 207, 197);   // neutral warm grey (stone), clearly not white
 
         // Two equal columns; every row is one or two buttons.
         var grid = new TableLayoutPanel
         {
-            Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 6, Padding = new Padding(16)
+            Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 6, Padding = new Padding(19)
         };
         grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
         grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
-        foreach (int h in new[] { 44, 44, 44, 18, 44, 44 })
-            grid.RowStyles.Add(new RowStyle(SizeType.Absolute, h));
+        // Button rows share the height equally (percent); only the separator row has a fixed height.
+        foreach (var style in new[]
+        {
+            new RowStyle(SizeType.Percent, 20), new RowStyle(SizeType.Percent, 20), new RowStyle(SizeType.Percent, 20),
+            new RowStyle(SizeType.Absolute, 22),
+            new RowStyle(SizeType.Percent, 20), new RowStyle(SizeType.Percent, 20)
+        })
+            grid.RowStyles.Add(style);
         Controls.Add(grid);
 
         // Row 1
@@ -41,14 +48,15 @@ public class MainForm : Form
         grid.Controls.Add(MakeButton("Create New", (_, _) => CreateNew(), Color.LightBlue), 0, 4);
         grid.Controls.Add(MakeButton("Testers", (_, _) => ShowTesters()), 1, 4);
         // Row 6: Send Reminders (salmon) and About
-        grid.Controls.Add(MakeButton("Send Reminders", (_, _) => SendReminders(), Color.Salmon), 0, 5);
+        grid.Controls.Add(MakeButton("Send Reminders", (_, _) => SendReminders(), Color.FromArgb(252, 166, 156)), 0, 5);
         grid.Controls.Add(MakeButton("About", (_, _) => { using var f = new AboutForm(); f.ShowDialog(this); }), 1, 5);
     }
 
     private static Button MakeButton(string text, EventHandler onClick, Color? back = null)
     {
-        var b = new Button { Text = text, Dock = DockStyle.Fill, Margin = new Padding(3) };
-        if (back.HasValue) { b.BackColor = back.Value; b.UseVisualStyleBackColor = false; }
+        var b = new Button { Text = text, Dock = DockStyle.Fill, Margin = new Padding(4) };   // gap between buttons +20%
+        b.BackColor = back ?? Color.FromArgb(238, 235, 229);   // plain buttons: lighter than the window
+        b.UseVisualStyleBackColor = false;
         b.Click += onClick;
         return b;
     }
